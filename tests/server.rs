@@ -1,7 +1,8 @@
 #![cfg(all(feature = "pprof", not(target_env = "msvc")))]
 
 use anyhow::Result;
-use async_io::Async;
+use async_io::{Async, block_on};
+use futures_lite::future;
 use http_body_util::Empty;
 use hyper::{Request, StatusCode, body::Bytes, client::conn::http1};
 use pprof_hyper_server::{Config, serve};
@@ -24,10 +25,9 @@ async fn start(config: Config<'static>) -> Result<SocketAddr> {
 async fn get(addr: SocketAddr, path: &str) -> Result<StatusCode> {
     let stream = Async::<TcpStream>::connect(addr).await?;
     let (mut sender, connection) = http1::handshake(FuturesIo::new(stream)).await?;
-    tokio::spawn(connection);
-
     let request = Request::get(path).body(Empty::<Bytes>::new())?;
-    Ok(sender.send_request(request).await?.status())
+    let (response, _) = future::zip(sender.send_request(request), connection).await;
+    Ok(response?.status())
 }
 
 // one test: the CPU profiler is global to the process
@@ -70,4 +70,13 @@ async fn idle_connections() -> Result<()> {
     sleep(Duration::from_secs(1)).await;
     assert_eq!(get(addr, "/unknown").await?, 404);
     Ok(())
+}
+
+#[test]
+fn works_without_tokio() -> Result<()> {
+    let addr = TcpListener::bind("127.0.0.1:0")?.local_addr()?;
+    block_on(future::or(serve(addr, Config::default()), async {
+        assert_eq!(get(addr, "/unknown").await?, 404);
+        Ok(())
+    }))
 }
