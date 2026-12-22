@@ -42,7 +42,6 @@ jobs:
       - run: cargo machete
       - run: cargo neat -f
   test:
-    if: false # no test so far
     runs-on: ubuntu-latest
     concurrency:
       cancel-in-progress: true

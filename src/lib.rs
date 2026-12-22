@@ -6,7 +6,6 @@
 #![warn(clippy::print_stdout)]
 
 use anyhow::Result;
-use async_channel::bounded;
 use async_executor::Executor;
 use async_io::Async;
 use http_body_util::Full;
@@ -23,7 +22,7 @@ use std::{
     sync::Arc,
 };
 
-const MAX_CONCURRENT_REQUESTS: usize = 2; // 1 cpu + 1 mem
+const MAX_CONNECTIONS: usize = 2; // 1 cpu + 1 mem
 const NOT_FOUND: &[u8] = "Not Found".as_bytes();
 
 /// Config allows customizing global pprof config.
@@ -49,20 +48,20 @@ struct Task<'a> {
     client: Async<TcpStream>,
     #[allow(dead_code)]
     config: Arc<Config<'a>>,
+    _slot: Arc<()>,
 }
 
 impl Task<'_> {
     /// Handle a new client.
-    async fn handle_client(self) -> Result<()> {
+    async fn handle_client(self) {
         hyper::server::conn::http1::Builder::new()
+            .keep_alive(false) // an idle client must not hold a slot
             .serve_connection(
                 FuturesIo::new(&self.client),
                 service_fn(|req| self.serve(req)),
             )
             .await
-            .unwrap_or_default(); // don't use ? otherwise early connection close errors are propagated
-
-        Ok(())
+            .unwrap_or_default(); // ignore early connection close errors
     }
 
     async fn serve(&self, req: Request<Incoming>) -> Result<Response<Full<Bytes>>> {
@@ -186,45 +185,29 @@ fn not_found() -> Result<Response<Full<Bytes>>> {
 /// Listens for incoming connections and serves them under pprof HTTP API.
 pub async fn serve<'a>(bind_address: SocketAddr, config: Config<'a>) -> Result<()> {
     let listener = Async::<TcpListener>::bind(bind_address)?;
-    let (s, r) = bounded::<Task>(MAX_CONCURRENT_REQUESTS);
     let config = Arc::new(config);
-    let ex = Arc::new(Executor::new());
+    // one clone per open connection, dropped even on panic
+    let slots = Arc::new(());
+    let ex = Executor::new();
 
-    ex.spawn({
-        let ex = ex.clone();
-        async move {
-            loop {
-                if let Ok(task) = r.recv().await {
-                    ex.spawn(async {
-                        task.handle_client().await.unwrap_or_default();
-                    })
-                    .detach();
-                }
+    ex.run(async {
+        // we don't need a multi threaded server to serve pprof server, but don't want it to be a source of DOS.
+        loop {
+            let Ok((client, _)) = listener.accept().await else {
+                continue;
+            };
+
+            if Arc::strong_count(&slots) > MAX_CONNECTIONS {
+                continue;
             }
+
+            let task = Task {
+                client,
+                config: config.clone(),
+                _slot: slots.clone(),
+            };
+            ex.spawn(task.handle_client()).detach();
         }
     })
-    .detach();
-
-    ex.run({
-        async move {
-            // stack max MAX_CONCURRENT_REQUESTS requests
-            // if we cannot add more tasks, drop the connection
-            // we don't need a multi threaded server to serve pprof server, but don't want it to be a source of DOS.
-            loop {
-                let listener = listener.accept().await;
-                if let Ok((client, _)) = listener {
-                    let task = Task {
-                        client,
-                        config: config.clone(),
-                    };
-
-                    // we ignore the potential error as it would mean we should drop the connection if channel is full.
-                    let _ = s.try_send(task);
-                }
-            }
-        }
-    })
-    .await;
-
-    Ok(())
+    .await
 }
