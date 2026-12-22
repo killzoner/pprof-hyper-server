@@ -23,6 +23,7 @@ hyper = { version = "1.10.1", default-features = false, features = [
   "server",
   "http1",
 ] }
+log = { version = "0.4.33", default-features = false }
 smol-hyper = { version = "0.1.1", default-features = false, features = [
   "smol",
 ] }
