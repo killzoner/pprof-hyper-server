@@ -34,6 +34,8 @@ async fn get(addr: SocketAddr, path: &str) -> Result<StatusCode> {
 #[tokio::test]
 async fn cpu_profile() -> Result<()> {
     let addr = start(Config::default()).await?;
+    assert_eq!(get(addr, "/debug/pprof/profile?sampling=0").await?, 400);
+    assert_eq!(get(addr, "/debug/pprof/profile?seconds=0").await?, 400);
 
     let first = tokio::spawn(get(addr, "/debug/pprof/profile?seconds=2"));
     sleep(Duration::from_millis(500)).await;
