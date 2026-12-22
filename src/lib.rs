@@ -114,6 +114,14 @@ impl Task<'_> {
                 .unwrap_or(PPROF_DEFAULT_SAMPLING),
         );
 
+        // a sampling of 0 panics in pprof and breaks CPU profiles until restart
+        if profile_seconds < 1 || profile_sampling < 1 {
+            return Ok(text(
+                StatusCode::BAD_REQUEST,
+                "seconds and sampling must be at least 1",
+            ));
+        }
+
         let blocklist = self.config.pprof_blocklist.unwrap_or(PPROF_BLOCKLIST);
         let guard = ProfilerGuardBuilder::default()
             .frequency(profile_sampling)
