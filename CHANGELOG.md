@@ -6,6 +6,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.2.4] - 2026-12-22
 ### Changed
+- Bump jemalloc_pprof and tikv-jemallocator (bundled jemalloc is now 5.4.0)
 - Serve at most 2 connections at a time, without keep-alive
 
 ### Fixed
