@@ -7,7 +7,7 @@
 
 use anyhow::Result;
 use async_executor::Executor;
-use async_io::Async;
+use async_io::{Async, Timer};
 use http_body_util::Full;
 use hyper::{
     Method, Request, Response, StatusCode, Uri,
@@ -26,6 +26,7 @@ use std::{
 const MAX_CONNECTIONS: usize = 2; // 1 cpu + 1 mem
 const NOT_FOUND: &[u8] = "Not Found".as_bytes();
 const HEADER_READ_TIMEOUT: Duration = Duration::from_secs(10);
+const ACCEPT_RETRY_DELAY: Duration = Duration::from_millis(100);
 
 /// Config allows customizing global pprof config.
 #[derive(Default, Clone, Debug)]
@@ -89,7 +90,6 @@ impl Task<'_> {
     #[cfg(all(feature = "pprof_cpu", not(target_env = "msvc")))]
     async fn cpu_profile(&self, req: Request<Incoming>) -> Result<Response<Full<Bytes>>> {
         use crate::pprof_cpu::*;
-        use async_io::Timer;
         use flate2::write::GzEncoder;
         use pprof::{ProfilerGuardBuilder, protos::Message};
         use std::io::Write;
@@ -203,6 +203,8 @@ pub async fn serve<'a>(bind_address: SocketAddr, config: Config<'a>) -> Result<(
         // we don't need a multi threaded server to serve pprof server, but don't want it to be a source of DOS.
         loop {
             let Ok((client, _)) = listener.accept().await else {
+                // accept fails again at once when the process has no file descriptor left
+                Timer::after(ACCEPT_RETRY_DELAY).await;
                 continue;
             };
 
