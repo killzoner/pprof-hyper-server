@@ -220,13 +220,18 @@ pub async fn serve<'a>(bind_address: SocketAddr, config: Config<'a>) -> Result<(
     ex.run(async {
         // we don't need a multi threaded server to serve pprof server, but don't want it to be a source of DOS.
         loop {
-            let Ok((client, _)) = listener.accept().await else {
-                // accept fails again at once when the process has no file descriptor left
-                Timer::after(ACCEPT_RETRY_DELAY).await;
-                continue;
+            let client = match listener.accept().await {
+                Ok((client, _)) => client,
+                Err(err) => {
+                    log::warn!("accept failed: {err}");
+                    // accept fails again at once when the process has no file descriptor left
+                    Timer::after(ACCEPT_RETRY_DELAY).await;
+                    continue;
+                }
             };
 
             if Arc::strong_count(&slots) > MAX_CONNECTIONS {
+                log::warn!("connection dropped: {MAX_CONNECTIONS} already open");
                 continue;
             }
 

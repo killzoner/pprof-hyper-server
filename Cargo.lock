@@ -801,6 +801,7 @@ dependencies = [
  "http-body-util",
  "hyper",
  "jemalloc_pprof",
+ "log",
  "pprof",
  "smol-hyper",
  "tikv-jemalloc-sys",
