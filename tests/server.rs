@@ -32,16 +32,19 @@ async fn get(addr: SocketAddr, path: &str) -> Result<StatusCode> {
 
 #[tokio::test]
 async fn idle_connections() -> Result<()> {
-    let addr = start(Config::default()).await?;
+    let config = Config {
+        header_read_timeout: Some(Duration::from_millis(500)),
+        ..Default::default()
+    };
+    let addr = start(config).await?;
 
-    // they take the 2 slots
-    let idle = [
+    // they take the 2 slots until the header timeout closes them
+    let _idle = [
         Async::<TcpStream>::connect(addr).await?,
         Async::<TcpStream>::connect(addr).await?,
     ];
     assert!(get(addr, "/unknown").await.is_err());
-    drop(idle);
-    sleep(Duration::from_millis(100)).await;
+    sleep(Duration::from_secs(1)).await;
     assert_eq!(get(addr, "/unknown").await?, 404);
     Ok(())
 }

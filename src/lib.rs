@@ -14,16 +14,18 @@ use hyper::{
     body::{Bytes, Incoming},
     service::service_fn,
 };
-use smol_hyper::rt::FuturesIo;
+use smol_hyper::rt::{FuturesIo, SmolTimer};
 use std::{
     borrow::Cow,
     collections::HashMap,
     net::{SocketAddr, TcpListener, TcpStream},
     sync::Arc,
+    time::Duration,
 };
 
 const MAX_CONNECTIONS: usize = 2; // 1 cpu + 1 mem
 const NOT_FOUND: &[u8] = "Not Found".as_bytes();
+const HEADER_READ_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// Config allows customizing global pprof config.
 #[derive(Default, Clone, Debug)]
@@ -35,6 +37,8 @@ pub struct Config<'a> {
     pub pprof_default_seconds: Option<i32>,
     /// Defaults to pprof_cpu::PPROF_DEFAULT_SAMPLING.
     pub pprof_default_sampling: Option<i32>,
+    /// Defaults to HEADER_READ_TIMEOUT.
+    pub header_read_timeout: Option<Duration>,
 }
 
 #[cfg(all(feature = "pprof_cpu", not(target_env = "msvc")))]
@@ -55,6 +59,12 @@ impl Task<'_> {
     /// Handle a new client.
     async fn handle_client(self) {
         hyper::server::conn::http1::Builder::new()
+            .timer(SmolTimer::new())
+            .header_read_timeout(
+                self.config
+                    .header_read_timeout
+                    .unwrap_or(HEADER_READ_TIMEOUT),
+            )
             .keep_alive(false) // an idle client must not hold a slot
             .serve_connection(
                 FuturesIo::new(&self.client),
@@ -83,7 +93,6 @@ impl Task<'_> {
         use flate2::write::GzEncoder;
         use pprof::{ProfilerGuardBuilder, protos::Message};
         use std::io::Write;
-        use std::time::Duration;
 
         let params = get_params(req.uri());
 
