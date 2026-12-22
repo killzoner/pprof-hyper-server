@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Serve at most 2 connections at a time, without keep-alive
 
+### Fixed
+- Close connections that send no request within 10 seconds (`Config::header_read_timeout`)
+
 ## [0.2.3] - 2026-06-29
 ### Changed
 - Bump jemalloc_pprof and tikv-jemallocator
