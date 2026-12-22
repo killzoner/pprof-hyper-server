@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.4] - 2026-12-22
+### Changed
+- Serve at most 2 connections at a time, without keep-alive
+
 ## [0.2.3] - 2026-06-29
 ### Changed
 - Bump jemalloc_pprof and tikv-jemallocator
