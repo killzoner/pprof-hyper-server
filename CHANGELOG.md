@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Close connections that send no request within 10 seconds (`Config::header_read_timeout`)
 - Wait 100 ms before the next accept when an accept fails (it looped without a pause)
+- Return an HTTP error instead of closing the connection when a profile fails
 
 ## [0.2.3] - 2026-06-29
 ### Changed

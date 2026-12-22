@@ -18,13 +18,13 @@ use smol_hyper::rt::{FuturesIo, SmolTimer};
 use std::{
     borrow::Cow,
     collections::HashMap,
+    convert::Infallible,
     net::{SocketAddr, TcpListener, TcpStream},
     sync::Arc,
     time::Duration,
 };
 
 const MAX_CONNECTIONS: usize = 2; // 1 cpu + 1 mem
-const NOT_FOUND: &[u8] = "Not Found".as_bytes();
 const HEADER_READ_TIMEOUT: Duration = Duration::from_secs(10);
 const ACCEPT_RETRY_DELAY: Duration = Duration::from_millis(100);
 
@@ -75,14 +75,17 @@ impl Task<'_> {
             .unwrap_or_default(); // ignore early connection close errors
     }
 
-    async fn serve(&self, req: Request<Incoming>) -> Result<Response<Full<Bytes>>> {
-        match (req.method(), req.uri().path()) {
+    async fn serve(&self, req: Request<Incoming>) -> Result<Response<Full<Bytes>>, Infallible> {
+        let response = match (req.method(), req.uri().path()) {
             (&Method::GET, "/debug/pprof/allocs" | "/debug/pprof/heap") => {
                 self.memory_profile().await
             }
             (&Method::GET, "/debug/pprof/profile") => self.cpu_profile(req).await,
             _ => not_found(),
-        }
+        };
+
+        Ok(response
+            .unwrap_or_else(|err| text(StatusCode::INTERNAL_SERVER_ERROR, format!("{err:#}"))))
     }
 }
 
@@ -185,10 +188,13 @@ fn parse_i32_params<'a>(
 }
 
 fn not_found() -> Result<Response<Full<Bytes>>> {
-    Ok(Response::builder()
-        .status(StatusCode::NOT_FOUND)
-        .body(Full::new(Bytes::from(NOT_FOUND)))
-        .unwrap_or_default())
+    Ok(text(StatusCode::NOT_FOUND, "Not Found"))
+}
+
+fn text(status: StatusCode, body: impl Into<Bytes>) -> Response<Full<Bytes>> {
+    let mut response = Response::new(Full::new(body.into()));
+    *response.status_mut() = status;
+    response
 }
 
 /// Listens for incoming connections and serves them under pprof HTTP API.

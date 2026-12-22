@@ -30,6 +30,27 @@ async fn get(addr: SocketAddr, path: &str) -> Result<StatusCode> {
     Ok(sender.send_request(request).await?.status())
 }
 
+// one test: the CPU profiler is global to the process
+#[tokio::test]
+async fn cpu_profile() -> Result<()> {
+    let addr = start(Config::default()).await?;
+
+    let first = tokio::spawn(get(addr, "/debug/pprof/profile?seconds=2"));
+    sleep(Duration::from_millis(500)).await;
+    assert_eq!(get(addr, "/debug/pprof/profile?seconds=1").await?, 500);
+    assert_eq!(first.await??, 200);
+    Ok(())
+}
+
+#[tokio::test]
+async fn errors_have_a_response() -> Result<()> {
+    let addr = start(Config::default()).await?;
+    assert_eq!(get(addr, "/unknown").await?, 404);
+    // this test binary does not activate heap profiling
+    assert_eq!(get(addr, "/debug/pprof/heap").await?, 500);
+    Ok(())
+}
+
 #[tokio::test]
 async fn idle_connections() -> Result<()> {
     let config = Config {
