@@ -24,6 +24,10 @@ use std::{
     time::Duration,
 };
 
+// avoids cargo unused warning, enables jemalloc profiling
+#[cfg(all(feature = "pprof_heap", not(target_env = "msvc")))]
+use tikv_jemallocator as _;
+
 const MAX_CONNECTIONS: usize = 2; // 1 cpu + 1 mem
 const HEADER_READ_TIMEOUT: Duration = Duration::from_secs(10);
 const ACCEPT_RETRY_DELAY: Duration = Duration::from_millis(100);
