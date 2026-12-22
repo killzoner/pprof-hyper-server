@@ -863,6 +863,7 @@ dependencies = [
  "clap",
  "flate2",
  "form_urlencoded",
+ "futures-lite",
  "http-body-util",
  "hyper",
  "jemalloc_pprof",
