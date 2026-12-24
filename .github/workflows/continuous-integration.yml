@@ -52,7 +52,7 @@ jobs:
       - uses: taiki-e/install-action@v2 # don't use taiki-e/cache-cargo-install-action, compiled version already available (https://github.com/taiki-e/install-action/blob/main/TOOLS.md)
         with:
           tool: cargo-expand
-      - run: cargo test
+      - run: cargo test --all-features
   fmt:
     runs-on: ubuntu-latest
     concurrency:
