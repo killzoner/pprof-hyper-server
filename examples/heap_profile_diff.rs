@@ -12,6 +12,7 @@ fn main() {
 #[cfg(not(target_env = "msvc"))]
 mod app {
     use anyhow::Result;
+    use pprof_hyper_server::heap;
 
     // Override the system allocator even outside Rust code.
     // See https://github.com/tikv/jemallocator/blob/0.6.1/jemalloc-sys/README.md?plain=1#L91.
@@ -20,28 +21,18 @@ mod app {
     pprof_hyper_server::jemalloc_profiling!();
 
     pub fn run() -> Result<()> {
-        let prof_ctl = jemalloc_pprof::PROF_CTL
-            .as_ref()
-            .ok_or_else(|| anyhow::anyhow!("heap profiling not activated"))?;
-
         // --- set up the "before" state ---
         let mut buffers = workload::allocate_buffers(10); // 10 × 1 MiB  (will be augmented)
         let cache = workload::allocate_cache(); //  5 × 1 MiB  (will be freed)
 
-        let before = {
-            let mut ctl = prof_ctl.try_lock()?;
-            ctl.dump_pprof()?
-        };
+        let before = heap::dump_inuse()?;
 
         // --- mutate between snapshots ---
         drop(cache); // removed allocations
         buffers.extend(workload::allocate_buffers(5)); // augmented (same stack frame)
         let _new = workload::allocate_new_feature(); // new allocations
 
-        let after = {
-            let mut ctl = prof_ctl.try_lock()?;
-            ctl.dump_pprof()?
-        };
+        let after = heap::dump_inuse()?;
 
         // --- write snapshots ---
         let out_dir = std::env::temp_dir().join("pprof_heap_diff");

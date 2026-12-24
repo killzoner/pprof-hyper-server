@@ -26,7 +26,7 @@ async fn get(addr: SocketAddr, path: &str) -> Result<(String, usize)> {
 }
 
 #[tokio::test]
-async fn heap_is_live() -> Result<()> {
+async fn heap_is_live_and_allocs_is_total() -> Result<()> {
     let addr = common::start(Config::default()).await?;
 
     let _kept = black_box(vec![1u8; 50 * MB]);
@@ -34,9 +34,13 @@ async fn heap_is_live() -> Result<()> {
         black_box(vec![1u8; MB]);
     }
 
-    // sampled estimate: 50 MB in use
+    // sampled estimates: 50 MB in use, 550 MB in total
     let (sample_type, mb) = get(addr, "/debug/pprof/heap").await?;
     assert_eq!(sample_type, "inuse_space");
     assert!((40..100).contains(&mb), "{mb} MB in use");
+
+    let (sample_type, mb) = get(addr, "/debug/pprof/allocs").await?;
+    assert_eq!(sample_type, "alloc_space");
+    assert!((400..800).contains(&mb), "{mb} MB in total");
     Ok(())
 }

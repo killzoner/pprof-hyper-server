@@ -4,6 +4,9 @@ pub struct JemallocConfig {
     /// Starts sampling at startup. Defaults to true.
     /// If false, both memory endpoints return an error until you activate profiling with `jemalloc_pprof`.
     pub prof_active: bool,
+    /// Needed for `/debug/pprof/allocs`. Defaults to true with `pprof_heap_alloc`.
+    /// Use a thread pool: each new thread costs memory.
+    pub prof_accum: bool,
     /// Takes one sample every 2^n bytes on average. Defaults to 19 (512 KB).
     pub lg_prof_sample: u8,
 }
@@ -12,6 +15,7 @@ impl JemallocConfig {
     /// Same as `default()`, for use in a constant.
     pub const DEFAULT: Self = Self {
         prof_active: true,
+        prof_accum: cfg!(feature = "pprof_heap_alloc"),
         lg_prof_sample: 19,
     };
 }
@@ -54,6 +58,8 @@ macro_rules! jemalloc_profiling {
             static MALLOC_CONF: &[u8] = $crate::__private::concatcp!(
                 "prof:true,prof_active:",
                 CONFIG.prof_active,
+                ",prof_accum:",
+                CONFIG.prof_accum,
                 ",lg_prof_sample:",
                 CONFIG.lg_prof_sample,
                 "\0"

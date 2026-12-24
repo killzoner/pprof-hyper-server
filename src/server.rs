@@ -70,9 +70,8 @@ impl Task<'_> {
 
     async fn serve(&self, req: Request<Incoming>) -> Result<Response<Full<Bytes>>, Infallible> {
         let response = match (req.method(), req.uri().path()) {
-            (&Method::GET, "/debug/pprof/allocs" | "/debug/pprof/heap") => {
-                self.memory_profile().await
-            }
+            (&Method::GET, "/debug/pprof/allocs") => self.memory_alloc().await,
+            (&Method::GET, "/debug/pprof/heap") => self.memory_inuse().await,
             (&Method::GET, "/debug/pprof/profile") => self.cpu_profile(req).await,
             _ => not_found(),
         };
@@ -140,15 +139,23 @@ impl Task<'_> {
         not_found()
     }
 
-    #[cfg(all(feature = "pprof_heap", not(target_env = "msvc")))]
-    async fn memory_profile(&self) -> Result<Response<Full<Bytes>>> {
-        Ok(Response::new(Full::new(Bytes::from(
-            crate::heap::dump_inuse()?,
-        ))))
+    #[cfg(all(feature = "pprof_heap_alloc", not(target_env = "msvc")))]
+    async fn memory_alloc(&self) -> Result<Response<Full<Bytes>>> {
+        Ok(Response::new(crate::heap::dump_alloc()?.into()))
     }
 
-    #[cfg(any(not(feature = "pprof_heap"), target_env = "msvc"))]
-    async fn memory_profile(&self) -> Result<Response<Full<Bytes>>> {
+    #[cfg(any(not(feature = "pprof_heap_alloc"), target_env = "msvc"))]
+    async fn memory_alloc(&self) -> Result<Response<Full<Bytes>>> {
+        not_found()
+    }
+
+    #[cfg(all(feature = "pprof_heap_inuse", not(target_env = "msvc")))]
+    async fn memory_inuse(&self) -> Result<Response<Full<Bytes>>> {
+        Ok(Response::new(crate::heap::dump_inuse()?.into()))
+    }
+
+    #[cfg(any(not(feature = "pprof_heap_inuse"), target_env = "msvc"))]
+    async fn memory_inuse(&self) -> Result<Response<Full<Bytes>>> {
         not_found()
     }
 }

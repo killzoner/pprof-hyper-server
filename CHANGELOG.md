@@ -6,7 +6,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Added
+- Features `pprof_heap_inuse` and `pprof_heap_alloc`, both enabled by `pprof_heap`
 - Macro `jemalloc_profiling!()`: sets jemalloc as the global allocator, with the profiling options from `JemallocConfig`
+- Module `heap`: `dump_inuse()` and `dump_alloc()` return a heap profile without the HTTP server
+
+### Changed
+- **Breaking**: `/debug/pprof/allocs` returns all allocations since the start, like Go pprof. It needs `prof_accum:true` in `malloc_conf`
+
+### Fixed
+- Heap profile panics with `prof_accum:true`
 
 ## [0.2.4] - 2026-12-22
 ### Added

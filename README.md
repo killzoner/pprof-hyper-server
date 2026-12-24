@@ -17,7 +17,9 @@ You most likely need a linux-ish machine for it to work (current msvc is not sup
 ### Cargo features
 
 * `pprof_cpu` enables HTTP endpoint for CPU profiling.
-* `pprof_heap` enables HTTP endpoint for heap profiling.
+* `pprof_heap_inuse` enables `/debug/pprof/heap` (memory in use).
+* `pprof_heap_alloc` enables `/debug/pprof/allocs` (all allocations).
+* `pprof_heap` enables `pprof_heap_inuse` and `pprof_heap_alloc`.
 * `pprof` enables `pprof_cpu` and `pprof_heap`.
 
 ## Basic API usage with pprof client
@@ -28,7 +30,8 @@ With Golang toolchain:
 
 ```bash
 go tool pprof --http=: http://localhost:6060/debug/pprof/profile # CPU profiling
-go tool pprof --http=: http://localhost:6060/debug/pprof/allocs # memory profiling
+go tool pprof --http=: http://localhost:6060/debug/pprof/heap # memory in use
+go tool pprof --http=: http://localhost:6060/debug/pprof/allocs # all allocations
 ```
 
 ## Related projects
