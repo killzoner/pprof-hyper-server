@@ -5,6 +5,8 @@
 #![warn(clippy::print_stderr)]
 #![warn(clippy::print_stdout)]
 
+#[cfg(all(feature = "pprof_heap", not(target_env = "msvc")))]
+mod heap;
 mod server;
 
 // avoids cargo unused warning, enables jemalloc profiling
