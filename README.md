@@ -19,6 +19,9 @@ You most likely need a linux-ish machine for it to work (current msvc is not sup
 * `pprof_cpu` enables HTTP endpoint for CPU profiling.
 * `pprof_heap` enables HTTP endpoint for heap profiling.
 * `pprof` enables `pprof_cpu` and `pprof_heap`.
+* `jemalloc_profiling` enables a macro to set up jemalloc for heap profiling.
+
+See [`override_allocator_on_supported_platforms`](https://github.com/tikv/jemallocator/blob/0.8.0/jemalloc-sys/README.md#cargo-features) to use jemalloc in C code.
 
 ## Basic API usage with pprof client
 
