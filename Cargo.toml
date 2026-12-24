@@ -36,9 +36,14 @@ flate2 = { version = "1.1.9", default-features = false, features = [
 jemalloc_pprof = { version = "0.10.0", default-features = false, optional = true, features = [
   "symbolize",
 ] }
+mappings = { version = "0.8.0", default-features = false, optional = true }
 pprof = { version = "0.15.0", default-features = false, optional = true, features = [
   "cpp",
   "prost-codec",
+] }
+pprof_util = { version = "0.8.3", default-features = false, optional = true }
+regex = { version = "1.12.4", default-features = false, optional = true, features = [
+  "std",
 ] }
 tikv-jemallocator = { version = "0.8.0", default-features = false, optional = true, features = [
   "profiling",
@@ -62,11 +67,20 @@ tokio = { version = "1.52.3", default-features = false, features = [
 ] }
 
 [features]
+_pprof_heap = ["dep:tikv-jemallocator"]
 default = ["pprof"]
-jemalloc_profiling = ["pprof_heap", "dep:const_format"]
+jemalloc_profiling = ["_pprof_heap", "dep:const_format"]
 pprof = ["pprof_cpu", "pprof_heap"]
 pprof_cpu = ["dep:pprof", "dep:flate2"]
-pprof_heap = ["dep:jemalloc_pprof", "dep:tikv-jemallocator"]
+pprof_heap = ["pprof_heap_alloc", "pprof_heap_inuse"]
+pprof_heap_alloc = [
+  "_pprof_heap",
+  "dep:jemalloc_pprof",
+  "dep:mappings",
+  "dep:pprof_util",
+  "dep:regex",
+]
+pprof_heap_inuse = ["_pprof_heap", "dep:jemalloc_pprof"]
 
 [[example]]
 name = "server"
@@ -74,4 +88,4 @@ required-features = ["pprof", "jemalloc_profiling"]
 
 [[example]]
 name = "heap_profile_diff"
-required-features = ["jemalloc_profiling"]
+required-features = ["jemalloc_profiling", "pprof_heap_inuse"]

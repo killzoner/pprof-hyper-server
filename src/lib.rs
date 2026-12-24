@@ -5,14 +5,17 @@
 #![warn(clippy::print_stderr)]
 #![warn(clippy::print_stdout)]
 
-#[cfg(all(feature = "pprof_heap", not(target_env = "msvc")))]
+#[cfg(all(
+    any(feature = "pprof_heap_alloc", feature = "pprof_heap_inuse"),
+    not(target_env = "msvc")
+))]
 mod heap;
 #[cfg(feature = "jemalloc_profiling")]
 mod jemalloc_profiling;
 mod server;
 
 // avoids cargo unused warning, enables jemalloc profiling
-#[cfg(all(feature = "pprof_heap", not(target_env = "msvc")))]
+#[cfg(all(feature = "_pprof_heap", not(target_env = "msvc")))]
 use tikv_jemallocator as _;
 
 /// Used by [`jemalloc_profiling`].

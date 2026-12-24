@@ -12,8 +12,13 @@ fn main() {
 #[cfg(not(target_env = "msvc"))]
 mod app {
     use anyhow::Result;
+    use pprof_hyper_server::JemallocConfig;
 
-    pprof_hyper_server::jemalloc_profiling!();
+    // dump_pprof panics on freed stacks with prof_accum
+    pprof_hyper_server::jemalloc_profiling!(JemallocConfig {
+        prof_accum: false,
+        ..JemallocConfig::DEFAULT
+    });
 
     pub fn run() -> Result<()> {
         let prof_ctl = jemalloc_pprof::PROF_CTL
