@@ -142,22 +142,9 @@ impl Task<'_> {
 
     #[cfg(all(feature = "pprof_heap", not(target_env = "msvc")))]
     async fn memory_profile(&self) -> Result<Response<Full<Bytes>>> {
-        let prof_ctl = jemalloc_pprof::PROF_CTL.as_ref();
-
-        match prof_ctl {
-            None => Err(anyhow::anyhow!("heap profiling not activated")),
-            Some(prof_ctl) => {
-                let mut prof_ctl = prof_ctl.try_lock()?;
-
-                if !prof_ctl.activated() {
-                    return Err(anyhow::anyhow!("heap profiling not activated"));
-                }
-
-                let pprof = prof_ctl.dump_pprof()?;
-
-                Ok(Response::new(Full::new(Bytes::from(pprof))))
-            }
-        }
+        Ok(Response::new(Full::new(Bytes::from(
+            crate::heap::dump_inuse()?,
+        ))))
     }
 
     #[cfg(any(not(feature = "pprof_heap"), target_env = "msvc"))]
