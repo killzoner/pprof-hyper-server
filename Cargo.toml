@@ -29,6 +29,7 @@ smol-hyper = { version = "0.1.1", default-features = false, features = [
 ] }
 
 [target.'cfg(not(target_env = "msvc"))'.dependencies]
+const_format = { version = "0.2.36", default-features = false, optional = true }
 flate2 = { version = "1.1.9", default-features = false, features = [
   "zlib",
 ], optional = true }
@@ -79,7 +80,7 @@ tikv-jemallocator = { version = "0.8.0", default-features = false, features = [
 default = ["pprof"]
 pprof = ["pprof_cpu", "pprof_heap"]
 pprof_cpu = ["dep:pprof", "dep:flate2"]
-pprof_heap = ["dep:jemalloc_pprof", "dep:tikv-jemallocator"]
+pprof_heap = ["dep:const_format", "dep:jemalloc_pprof", "dep:tikv-jemallocator"]
 
 [[example]]
 name = "server"

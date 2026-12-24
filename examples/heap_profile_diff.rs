@@ -13,16 +13,11 @@ fn main() {
 mod app {
     use anyhow::Result;
 
-    #[global_allocator]
-    static ALLOC: tikv_jemallocator::Jemalloc = tikv_jemallocator::Jemalloc;
-
     // Override the system allocator even outside Rust code.
     // See https://github.com/tikv/jemallocator/blob/0.6.1/jemalloc-sys/README.md?plain=1#L91.
     use tikv_jemalloc_sys as _;
 
-    #[allow(non_upper_case_globals)]
-    #[unsafe(export_name = "malloc_conf")]
-    pub static malloc_conf: &[u8] = b"prof:true,prof_active:true,lg_prof_sample:19\0";
+    pprof_hyper_server::jemalloc_profiling!();
 
     pub fn run() -> Result<()> {
         let prof_ctl = jemalloc_pprof::PROF_CTL

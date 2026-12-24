@@ -7,10 +7,13 @@
 
 #[cfg(all(feature = "pprof_heap", not(target_env = "msvc")))]
 mod heap;
+#[cfg(feature = "pprof_heap")]
+mod jemalloc_profiling;
 mod server;
 
-// avoids cargo unused warning, enables jemalloc profiling
+#[doc(hidden)]
 #[cfg(all(feature = "pprof_heap", not(target_env = "msvc")))]
-use tikv_jemallocator as _;
-
+pub use jemalloc_profiling::__private;
+#[cfg(feature = "pprof_heap")]
+pub use jemalloc_profiling::JemallocConfig;
 pub use server::{Config, serve};
